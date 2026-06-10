@@ -24,13 +24,18 @@ h1{
     border-radius:5px;
 }
 
-input{
+input, textarea{
     margin:5px;
 }
 
 button{
     margin:5px;
     padding:8px 15px;
+}
+
+textarea{
+    width:100%;
+    max-width:400px;
 }
 
 #result{
@@ -46,22 +51,41 @@ button{
 
 <h1>TRPG NPC判定ツール</h1>
 
+<h2>行動設定</h2>
+
 <div id="actions">
 
-<div class="action">
-    行動名:
-    <input class="name" value="攻撃">
+    <div class="action">
+        行動名:
+        <input class="name" value="攻撃">
 
-    成功率:
-    <input class="rate" type="number" value="70" min="0" max="100">
+        成功率:
+        <input class="rate" type="number" value="70" min="0" max="100">
 
-    ダメージ:
-    <input class="damage" value="1D6+2">
-</div>
+        ダメージ:
+        <input class="damage" value="1D6+2">
+
+        <button onclick="removeAction(this)">削除</button>
+    </div>
 
 </div>
 
 <button onclick="addAction()">行動追加</button>
+
+<hr>
+
+<h2>NPC一覧</h2>
+
+<p>1行に1体ずつ入力してください</p>
+
+<textarea id="npcNames" rows="6">
+ゴブリンA
+ゴブリンB
+ゴブリンC
+</textarea>
+
+<br>
+
 <button onclick="roll()">判定する</button>
 
 <div id="result">
@@ -85,9 +109,24 @@ function addAction(){
 
         ダメージ:
         <input class="damage" value="1D6">
+
+        <button onclick="removeAction(this)">削除</button>
     `;
 
     document.getElementById("actions").appendChild(div);
+}
+
+function removeAction(button){
+
+    const actions =
+        document.querySelectorAll(".action");
+
+    if(actions.length <= 1){
+        alert("行動は最低1つ必要です");
+        return;
+    }
+
+    button.parentElement.remove();
 }
 
 function rollDamage(formula){
@@ -148,81 +187,59 @@ function roll(){
         return;
     }
 
-    const actionRoll =
-        Math.floor(Math.random() * actions.length);
+    const npcNames =
+        document.getElementById("npcNames")
+        .value
+        .split("\n")
+        .map(name => name.trim())
+        .filter(name => name !== "");
 
-    const action =
-        actions[actionRoll];
-
-    const d100 =
-        Math.floor(Math.random() * 100) + 1;
-
-    let result;
-
-    if(d100 <= 5){
-        result = "クリティカル";
-    }
-    else if(d100 <= action.rate){
-        result = "成功";
-    }
-    else if(d100 >= 96){
-        result = "ファンブル";
-    }
-    else{
-        result = "失敗";
+    if(npcNames.length === 0){
+        alert("NPC名を入力してください");
+        return;
     }
 
-    let damageText = "";
+    let html = "<h2>判定結果</h2>";
 
-    if(result === "成功" ||
-       result === "クリティカル"){
+    for(let npc=0; npc<npcNames.length; npc++){
 
-        const dmg =
-            rollDamage(action.damage);
+        const actionRoll =
+            Math.floor(Math.random()*actions.length);
 
-        if(dmg){
+        const action =
+            actions[actionRoll];
 
-            let detail =
-                dmg.rolls.join(" + ");
+        const d100 =
+            Math.floor(Math.random()*100)+1;
 
-            if(dmg.bonus > 0){
-                detail += " + " + dmg.bonus;
-            }
-            else if(dmg.bonus < 0){
-                detail += " - " + Math.abs(dmg.bonus);
-            }
+        let result;
 
-            damageText = `
-            <hr>
-
-            <h3>ダメージ</h3>
-
-            ダメージ式:
-            ${action.damage}
-            <br><br>
-
-            出目:
-            ${detail}
-            <br><br>
-
-            <b>合計:
-            ${dmg.total}</b>
-            `;
+        if(d100 <= 5){
+            result = "クリティカル";
         }
-    }
+        else if(d100 <= action.rate){
+            result = "成功";
+        }
+        else if(d100 >= 96){
+            result = "ファンブル";
+        }
+        else{
+            result = "失敗";
+        }
 
-    document.getElementById("result").innerHTML = `
+        html += `
+        <hr>
 
-        <h2>判定結果</h2>
+        <h3>${npcNames[npc]}</h3>
+
+        行動:
+        <b>${action.name}</b>
+
+        <br><br>
 
         行動ダイス:
         ${actionRoll + 1}
         (1D${actions.length})
-
-        <br><br>
-
-        行動:
-        <b>${action.name}</b>
 
         <br><br>
 
@@ -233,15 +250,52 @@ function roll(){
 
         成功判定:
         ${d100}
-        (1D100)
 
         <br><br>
 
-        <h3>結果:
-        ${result}</h3>
+        結果:
+        <b>${result}</b>
+        `;
 
-        ${damageText}
-    `;
+        if(result === "成功" ||
+           result === "クリティカル"){
+
+            const dmg =
+                rollDamage(action.damage);
+
+            if(dmg){
+
+                let detail =
+                    dmg.rolls.join(" + ");
+
+                if(dmg.bonus > 0){
+                    detail += " + " + dmg.bonus;
+                }
+                else if(dmg.bonus < 0){
+                    detail += " - " + Math.abs(dmg.bonus);
+                }
+
+                html += `
+                <br><br>
+
+                ダメージ式:
+                ${action.damage}
+
+                <br>
+
+                出目:
+                ${detail}
+
+                <br>
+
+                合計:
+                <b>${dmg.total}</b>
+                `;
+            }
+        }
+    }
+
+    document.getElementById("result").innerHTML = html;
 }
 
 </script>
