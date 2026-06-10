@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRPG NPC判定ツール</title>
+
+<style>
+body{
+    font-family:sans-serif;
+    max-width:900px;
+    margin:auto;
+    padding:20px;
+}
+
+h1{
+    text-align:center;
+}
+
+.action{
+    border:1px solid #ccc;
+    padding:10px;
+    margin-bottom:10px;
+    border-radius:5px;
+}
+
+input{
+    margin:5px;
+}
+
+button{
+    margin:5px;
+    padding:8px 15px;
+}
+
+#result{
+    margin-top:20px;
+    padding:15px;
+    border:2px solid #444;
+    border-radius:5px;
+    background:#f8f8f8;
+}
+</style>
+</head>
+<body>
+
+<h1>TRPG NPC判定ツール</h1>
+
+<div id="actions">
+
+<div class="action">
+    行動名:
+    <input class="name" value="攻撃">
+
+    成功率:
+    <input class="rate" type="number" value="70" min="0" max="100">
+
+    ダメージ:
+    <input class="damage" value="1D6+2">
+</div>
+
+</div>
+
+<button onclick="addAction()">行動追加</button>
+<button onclick="roll()">判定する</button>
+
+<div id="result">
+結果がここに表示されます
+</div>
+
+<script>
+
+function addAction(){
+
+    const div = document.createElement("div");
+
+    div.className = "action";
+
+    div.innerHTML = `
+        行動名:
+        <input class="name" value="新しい行動">
+
+        成功率:
+        <input class="rate" type="number" value="50" min="0" max="100">
+
+        ダメージ:
+        <input class="damage" value="1D6">
+    `;
+
+    document.getElementById("actions").appendChild(div);
+}
+
+function rollDamage(formula){
+
+    const match =
+        formula.match(/(\d+)D(\d+)([+-]\d+)?/i);
+
+    if(!match){
+        return null;
+    }
+
+    const count = Number(match[1]);
+    const sides = Number(match[2]);
+    const bonus = Number(match[3] || 0);
+
+    let total = bonus;
+    let rolls = [];
+
+    for(let i=0;i<count;i++){
+
+        const r =
+            Math.floor(Math.random()*sides)+1;
+
+        rolls.push(r);
+        total += r;
+    }
+
+    return {
+        rolls,
+        bonus,
+        total
+    };
+}
+
+function roll(){
+
+    const names =
+        document.querySelectorAll(".name");
+
+    const rates =
+        document.querySelectorAll(".rate");
+
+    const damages =
+        document.querySelectorAll(".damage");
+
+    const actions = [];
+
+    for(let i=0;i<names.length;i++){
+
+        actions.push({
+            name: names[i].value,
+            rate: Number(rates[i].value),
+            damage: damages[i].value
+        });
+    }
+
+    if(actions.length === 0){
+        return;
+    }
+
+    const actionRoll =
+        Math.floor(Math.random() * actions.length);
+
+    const action =
+        actions[actionRoll];
+
+    const d100 =
+        Math.floor(Math.random() * 100) + 1;
+
+    let result;
+
+    if(d100 <= 5){
+        result = "クリティカル";
+    }
+    else if(d100 <= action.rate){
+        result = "成功";
+    }
+    else if(d100 >= 96){
+        result = "ファンブル";
+    }
+    else{
+        result = "失敗";
+    }
+
+    let damageText = "";
+
+    if(result === "成功" ||
+       result === "クリティカル"){
+
+        const dmg =
+            rollDamage(action.damage);
+
+        if(dmg){
+
+            let detail =
+                dmg.rolls.join(" + ");
+
+            if(dmg.bonus > 0){
+                detail += " + " + dmg.bonus;
+            }
+            else if(dmg.bonus < 0){
+                detail += " - " + Math.abs(dmg.bonus);
+            }
+
+            damageText = `
+            <hr>
+
+            <h3>ダメージ</h3>
+
+            ダメージ式:
+            ${action.damage}
+            <br><br>
+
+            出目:
+            ${detail}
+            <br><br>
+
+            <b>合計:
+            ${dmg.total}</b>
+            `;
+        }
+    }
+
+    document.getElementById("result").innerHTML = `
+
+        <h2>判定結果</h2>
+
+        行動ダイス:
+        ${actionRoll + 1}
+        (1D${actions.length})
+
+        <br><br>
+
+        行動:
+        <b>${action.name}</b>
+
+        <br><br>
+
+        成功率:
+        ${action.rate}%
+
+        <br><br>
+
+        成功判定:
+        ${d100}
+        (1D100)
+
+        <br><br>
+
+        <h3>結果:
+        ${result}</h3>
+
+        ${damageText}
+    `;
+}
+
+</script>
+
+</body>
+</html>
